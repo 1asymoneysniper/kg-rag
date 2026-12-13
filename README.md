@@ -10,22 +10,51 @@ HydroSafe KG+RAG 是面向加氢裂化 HAZOP 文档的知识库管理和问答�
 
 ## 系统如何工作
 
+HAZOP 报告常把工况、偏差、原因、后果和保护措施写在同一行或分散在多处。只按固定窗口切分，可能丢失表格字段和上下文。只依靠片段相似度召回，也很难从设备位号沿已记录的关系查找相关原因和后果。HydroSafe 将**保留结构的原文索引**与**带出处的实体关系图谱**结合，让用户既能查原文，也能沿关系找到证据。
+
+### 文档入库与图谱构建
+
 ```mermaid
-flowchart LR
-    UI["React 管理台与问答空间"] --> API["FastAPI"]
-    API --> Parse["文档解析与分块"]
-    Parse --> RAG["Milvus 文档索引"]
-    API --> KG["可选：实体与关系抽取"]
-    KG --> Graph["会话图谱与原文证据"]
-    RAG --> Answer["检索、引文校验与流式回答"]
-    Graph --> Answer
-    Neo4j["已有 Neo4j 装置图谱"] --> Answer
-    Answer --> UI
+flowchart TD
+    Upload["报告、规程或会话文档"] --> Batch["FastAPI 接收文件并创建会话批次"]
+    Batch --> Parse["解析表格、章节和段落"]
+    Parse --> Chunk["按记录内边界分块，保留来源位置与设备位号"]
+    Chunk --> Index["DashScope 向量 + 关键词索引 → Milvus"]
+    Index --> Ready["文档索引就绪，可开始问答"]
+    Batch --> Choice{"上传时是否勾选导入会话图谱"}
+    Choice -->|是| Extract["BERT 编码 → SBCHA 实体识别 → RE-HOC 关系抽取"]
+    Extract --> Review["审核候选关系，保留关系对应的原文片段"]
+    Review --> Snapshot["会话图谱快照：NetworkX / GraphML"]
+    Review --> Local["原文片段与实体别名向量：NanoVectorDB"]
+    Snapshot --> Viewer["知识图谱页：点击关系查阅原文证据"]
 ```
 
-- 文档问答从上传材料中检索相关段落，并在回答中标出来源。
-- 建图路径使用 SBCHA 识别实体、RE-HOC 抽取关系。图谱界面可从关系回到对应原文。
-- 文档索引和图谱分别报告处理进度。文档索引就绪后即可提问，建图可以继续处理。
+文档分块保留可用的页码、表行、段落、章节和设备位号。图谱关系另外保存原文片段与实体位置，用户可从关系卡片回到出处。两种索引分别报告状态，图谱构建过程中，已就绪的文档仍可用于问答。 [分块实现](modules/rag/documents.py#L374) · [会话图谱存储](modules/session_kg/storage.py#L49)
+
+### 在线检索与回答
+
+```mermaid
+flowchart TD
+    Q["用户问题"] --> Mode{"FastAPI 按检索范围分派"}
+    Mode -->|上传文档问答| RAG["从会话 Milvus 批次检索：关键词 + 向量"]
+    Mode -->|会话图谱或装置知识库| Dual["并行启动图谱检索与文档检索"]
+    Dual --> Graph["图谱：位号、名称或别名匹配 → 邻居扩展 → 回查关系出处"]
+    Dual --> Docs["原文：关键词 + 向量 → 融合排序 → 召回相关片段"]
+    Graph --> Merge["合并两路证据，分别记录来源与引用编号"]
+    Docs --> Merge
+    RAG --> Extract["提取候选事实，核对逐字引文"]
+    Extract --> Generate["基于证据生成回答"]
+    Merge --> Generate
+    Generate --> Check{"回答与引文校验"}
+    Check -->|通过| Answer["回答、引用与原文位置"]
+    Check -->|未通过| Evidence["回退展示检索证据"]
+    Answer --> UI["以进度事件和答案分段回传页面"]
+    Evidence --> UI
+```
+
+- **显式关系补足片段检索。** 图谱以匹配的实体为起点，最多扩展两跳，找回相关的显式关系和对应原文。文档路独立召回片段，两路一起支持关系问题与原文查证。例如，用设备位号定位实体，再沿已记录的关系查找相关后果，同时检索报告或规程中的工况描述。 [图谱检索](modules/online_kg/phase2/search.py) · [双路检索](modules/online_kg/dual.py)
+- **答案可以逐条核对。** 文档问答先核对模型提取的逐字引文，再对生成回答中的引用、数值、单位和否定等进行检查。KG+RAG 为图谱关系和文档片段分别标注出处。生成结果未通过校验时，界面可直接展示检索证据。 [文档问答](modules/rag/online.py) · [图谱答案校验](modules/online_kg/phase3/answer.py)
+- **同一条问答链路支持不同数据范围。** 会话图谱问答在所选批次的本地图谱和向量索引中检索。装置知识库问答查询已发布的 Neo4j 图谱，并从 Milvus 或本地索引独立召回报告和规程。检索调试页展示两路的召回数量和失败状态，单路异常时可使用仍可用的证据。 [会话检索](modules/session_kg/query.py) · [装置知识库检索](modules/online_kg/dual.py)
 
 ## 快速启动
 
