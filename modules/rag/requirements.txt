@@ -1,0 +1,10 @@
+faiss-cpu==1.16.0
+numpy
+requests
+beautifulsoup4
+python-dotenv
+
+pymilvus>=2.6,<3
+python-multipart>=0.0.32
+networkx>=3,<4
+nano-vectordb==0.0.4.3

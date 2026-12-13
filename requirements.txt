@@ -1,0 +1,8 @@
+-r modules/rag/requirements.txt
+fastapi
+uvicorn
+pydantic>=2,<3
+langsmith
+langchain-openai
+openai
+httpx

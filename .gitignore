@@ -1,0 +1,21 @@
+.env
+.rag-index/
+__pycache__/
+.pytest_cache/
+node_modules/
+*.pt
+*.bin
+
+# Local configuration, build output and dependencies
+.env.*
+!.env.example
+.venv/
+frontend/dist/
+.DS_Store
+
+# Local industrial documents, datasets, provenance and model weights
+/*.doc
+/*.docx
+/modules/dataset/
+/modules/neo4j/sources/
+*.safetensors

@@ -1,0 +1,7 @@
+{
+  "database": "acr-hazop",
+  "http_endpoint": "http://localhost:7474/db/acr-hazop/tx/commit",
+  "browser": "http://localhost:7474/browser/",
+  "username_env": "NEO4J_USERNAME",
+  "password_env": "NEO4J_PASSWORD"
+}

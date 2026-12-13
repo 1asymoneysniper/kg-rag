@@ -1,0 +1,12 @@
+{
+  "model": "SBCHA",
+  "encoder": "../../models/bert-base-chinese",
+  "checkpoint": "weights/seed_42/best_model.pt",
+  "label_map": "weights/seed_42/label2id.json",
+  "max_length": 256,
+  "max_span_width": 34,
+  "batch_size": 16,
+  "score_threshold": 2.65,
+  "nms_threshold": 0.8,
+  "decoder": "global_threshold_same_type_nms"
+}

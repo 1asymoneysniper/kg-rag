@@ -1,0 +1,9 @@
+{
+  "model": "RE-HOC",
+  "encoder": "../../models/bert-base-chinese",
+  "checkpoint": "weights/seed_42/best_model.pt",
+  "resolved_config": "weights/seed_42/resolved_config.json",
+  "span_source": "predicted",
+  "batch_size": 8,
+  "max_length": 256
+}
