@@ -14,6 +14,8 @@ from modules.online_kg.phase1.graph import assemble
 from modules.rag.documents import ROOT, RagError, stable_id
 from modules.rag.embedding import EmbeddingConfig, LocalEmbedding
 
+from .sections import build_parents
+
 BASE = ROOT / ".rag-index" / "session-kg"
 
 
@@ -53,13 +55,14 @@ def build(session, batch, paths, update):
     with TemporaryDirectory(dir=target.parent) as workspace:
         work = Path(workspace)
         update("parsing")
-        rows = extract(paths, work)
+        rows = extract(paths, work, update)
         if not rows:
             raise RagError("empty_document", "文档没有可检索的文本。")
         update("cleaning")
         clean(rows, work)
+        update("merging")
         graph = assemble(rows, str(session), str(batch), "cleaned")
-        update("indexing")
+        update("validating")
         out = work / "snapshot"
         out.mkdir()
         # Namespace evidence across independently uploaded batches, including identical files.
@@ -67,10 +70,12 @@ def build(session, batch, paths, update):
         for row in rows:
             source = row["source"]
             cid = stable_id(graph["scope"], source["chunk_id"])
-            chunks[cid] = dict(id=cid, text=row["text"], source=encode(dict(source, batch_id=str(batch))))
+            chunks[cid] = dict(id=cid, text=row["text"], source=encode(dict(source, batch_id=str(batch), document_id=str(batch),
+                knowledge_base_id=str(session), record_id=source["record_key"], chunk_id=cid)))
         for edge in graph["edges"]:
             for proof in edge["evidence"]:
                 proof[0] = stable_id(graph["scope"], proof[0])
+        update("indexing")
         NetworkXStorage(out).save(graph)
         names = sorted({name for node in graph["nodes"] for name in node["aliases"]})
         with closing(LocalEmbedding(EmbeddingConfig.from_env())) as model:
@@ -78,8 +83,19 @@ def build(session, batch, paths, update):
             save_vectors(out, "aliases", [(name, name) for name in names], model)
             mentions = [dict(mention, chunk=stable_id(graph["scope"], mention["chunk"]))
                         for mention in graph["mentions"]]
-            (out / "records.json").write_text(encode(dict(chunks=chunks, mentions=mentions, embedding=model.identity)))
+            (out / "records.json").write_text(encode(dict(chunks=chunks, parents=build_parents(chunks), mentions=mentions, embedding=model.identity)))
         out.rename(target)
+
+
+def document_stats(session, batch):
+    records = json.loads((batch_path(session, batch) / "records.json").read_text())
+    documents = {}
+    for chunk in records["chunks"].values():
+        source = json.loads(chunk["source"])
+        name = source["source_file"]
+        doc = documents.setdefault(name, {"id": source["document_id"], "name": name, "chunks": 0})
+        doc["chunks"] += 1
+    return list(documents.values())
 
 
 def viewer(session, batch):

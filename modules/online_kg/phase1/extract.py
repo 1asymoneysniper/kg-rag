@@ -48,8 +48,10 @@ def run_models(records, directory):
     return {r["doc_key"]: r for r in map(json.loads, source.read_text().splitlines())}
 
 
-def extract(paths, cache):
+def extract(paths, cache, update=None):
     chunks = list(fragments(paths))
+    if update:
+        update("extracting")
     inputs = {}
     for chunk, positions in chunks:
         tokens = [chunk.text[i] for i in positions]

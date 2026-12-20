@@ -381,3 +381,22 @@ main { margin-inline: auto; max-width: 1240px; }
 .relation-diagram-action { cursor: pointer; }
 .relation-diagram-action:hover rect { stroke-width: 2.5; }
 .relation-diagram-action:focus-visible { outline: 2px solid #648ec0; outline-offset: 3px; }
+.entry-bar { flex-wrap: wrap; gap: 12px; }
+.base-select, .review-form, .online-history li, .scope label { display:flex; align-items:center; gap:10px; }
+.base-select select { width:min(200px,48vw); }
+.admin-nav { justify-content:center; margin:0 0 20px; }
+.graph-header-controls { flex-wrap:wrap; margin-bottom:16px; justify-content:flex-end; }
+.upload-dialog { border:1px solid #cbdad3; }
+.upload-dialog::backdrop { background:#11272277; }
+.document-list-header input { max-width:240px; }
+.file-name { white-space:nowrap; max-width:175px; text-overflow:ellipsis; overflow:hidden; vertical-align:middle; border:0; background:transparent; color:#19563f; text-decoration:underline; }
+.document-table tr[aria-selected=true] { background:#eff8f2; }
+.doc-detail .online-stages { grid-template-columns:repeat(auto-fit,minmax(90px,1fr)); }
+.review-form { margin:18px 0; flex-wrap:wrap; align-items:end; }
+.review-form label { flex:1 1 180px; }
+.online-history li button:last-child { width:auto; white-space:nowrap; font-size:13px; }
+.scope input { width:auto; }
+.scope label { margin-top:8px; }
+.debug, .citation { margin-top:12px; border-top:1px solid #cbdad3; padding-top:8px; }
+.debug pre { white-space:pre-wrap; overflow-wrap:anywhere; }
+.debug summary, .citation summary { color:#19563f; }

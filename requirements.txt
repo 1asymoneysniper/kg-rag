@@ -6,3 +6,6 @@ langsmith
 langchain-openai
 openai
 httpx
+langchain-core>=1.2,<2
+langgraph>=1.1,<2
+langgraph-checkpoint-sqlite>=3,<4
