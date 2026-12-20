@@ -1,1 +1,1 @@
-"""Hydrocracking HAZOP pipeline modules."""
+"""Chemical document processing and question answering modules."""
